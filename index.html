@@ -201,7 +201,7 @@ function ex(n,s,r,w,rest){return {id:uid(),name:n,sets:s,reps:r,w:w,rest:rest,no
 function normEx(e){
   if(e.rest===undefined||e.rest===null)e.rest=90;
   if(e.img===undefined)e.img="";
-  if(!e.h)e.h=[];
+  if(!e.h)e.h=[];if(e.icon==="braccia")delete e.icon;
   if(!Array.isArray(e.vars))e.vars=[];
   e.vars.forEach(function(v){
     if(!v.id)v.id=uid();
@@ -363,12 +363,12 @@ var ICONS={
  schiena:'<path d="M8 8h32M16 8l5 12M32 8l-5 12M24 22v12M24 34l-5 9M24 34l5 9"/><circle cx="24" cy="14" r="3"/>',
  spalle:'<path d="M5 9h6M37 9h6M8 9l4 13M40 9l-4 13M12 22h24M24 18v17M24 35l-5 8M24 35l5 8"/><circle cx="24" cy="12" r="4"/>',
  gambe:'<path d="M10 14v8M38 14v8M10 18h28M24 17v11M24 28l-8 4v11M24 28l8 4v11"/><circle cx="24" cy="10" r="3.5"/>',
- bicipiti:'<path d="M10 40L18 26Q22 18 30 16L38 10"/><path d="M18 26Q15 20 20 15Q23 18 22 22"/>',tricipiti:'<path d="M12 10L24 22L36 10"/><path d="M24 22V40"/><path d="M18 14L24 22L30 14"/>',braccia:'<path d="M12 17v14M36 17v14M7 21v6M41 21v6M12 24h24"/>',
+ bicipiti:'<path d="M10 40L18 26Q22 18 30 16L38 10"/><path d="M18 26Q15 20 20 15Q23 18 22 22"/>',tricipiti:'<path d="M12 10L24 22L36 10"/><path d="M24 22V40"/><path d="M18 14L24 22L30 14"/>',
  addome:'<rect x="14" y="7" width="20" height="34" rx="9" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 7v34M14 17h20M14 25h20M14 33h20"/>',
  cardio:'<path d="M24 41C9 30 5 21 10 14c3-4 10-4 14 2 4-6 11-6 14-2 5 7 1 16-14 27z"/><path d="M12 25h7l3-6 4 11 3-5h5"/>',
  altro:'<path d="M12 17v14M36 17v14M7 21v6M41 21v6M12 24h24"/>'
 };
-var COL={petto:"#ef4444",schiena:"#3b82f6",spalle:"#f59e0b",gambe:"#10b981",braccia:"#a855f7",addome:"#ec4899",cardio:"#f43f5e",altro:"#ff5a1f",bicipiti:"#8b5cf6",tricipiti:"#d946ef"};
+var COL={petto:"#ef4444",schiena:"#3b82f6",spalle:"#f59e0b",gambe:"#10b981",addome:"#ec4899",cardio:"#f43f5e",altro:"#ff5a1f",bicipiti:"#8b5cf6",tricipiti:"#d946ef"};
 var KIND_LEX={
  petto:{
   w:4,
@@ -399,11 +399,6 @@ var KIND_LEX={
   w:6,
   exact:["french press","tricipiti ai cavi","tricipiti cavo","push down","pushdown","push down corda","pushdown corda","kick back","kickback","dip per tricipiti","dip tricipiti","panca presa stretta","estensioni tricipiti"],
   terms:["tricipiti","french press","french","push down","pushdown","kick back","kickback","dip tricipiti","dip per tricipiti","presa stretta"]
- },
- braccia:{
-  w:3,
-  exact:["braccia","superset braccia"],
-  terms:["braccia"]
  },
  addome:{
   w:5,
@@ -605,7 +600,7 @@ document.getElementById("filters").addEventListener("click",function(ev){
 
 /* Costruisce il contenuto interno di una singola slide (esercizio principale o variante) */
 function slideHtml(e,root,vIdx){
-    var c=isC(e),u=c?"km/h":"kg",k=e.icon||kind(e.name),hs=hasSer(e),sl=selOf(e);
+    var c=isC(e),u=c?"km/h":"kg",k=(e.icon&&ICONS[e.icon]?e.icon:kind(e.name)),hs=hasSer(e),sl=selOf(e);
     var last=e.h.length?e.h[e.h.length-1]:null,prev=e.h.length>1?e.h[e.h.length-2]:null;
     var info=c?"Nessuna velocità registrata ancora":"Nessun peso registrato ancora";
     if(last){
@@ -1257,7 +1252,7 @@ function schedaIniziale(){
 
 document.getElementById("reorder").onclick=function(){UI.ro=!UI.ro;this.textContent=UI.ro?"Fine":"Riordina";setFilter(UI.ro?"all":"todo");renderList()};
 
-var GRP=[["petto","Petto"],["schiena","Schiena"],["spalle","Spalle"],["gambe","Gambe"],["bicipiti","Bicipiti"],["tricipiti","Tricipiti"],["braccia","Braccia"],["addome","Addome"],["cardio","Cardio"],["altro","Altro"]];
+var GRP=[["petto","Petto"],["schiena","Schiena"],["spalle","Spalle"],["gambe","Gambe"],["bicipiti","Bicipiti"],["tricipiti","Tricipiti"],["addome","Addome"],["cardio","Cardio"],["altro","Altro"]];
 function iconModal(e){
   sheet.innerHTML='<b style="font-size:19px">Icona di '+esc(e.name)+'</b><div class="meta">Scegli il gruppo: icona e colore cambiano subito.</div><div class="qs" id="ipk"></div>'
   +'<button class="btn sec" id="ip_photo">Usa una mia foto</button>'
