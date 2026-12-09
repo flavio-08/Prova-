@@ -448,7 +448,7 @@ function syncToday(e){
     else l.s=s;
     l.w=topW(e);
   }
-  else if(!l.s)l.w=e.w;
+  else if(!l.s){l.w=e.w;if(isC(e))l.m=Math.max(1,parseInt(e.sets,10)||1);}
 }
 function repList(e){return e.rl&&e.rl.length>1?e.rl:e.reps2?[e.reps,e.reps2]:[e.reps]}
 function repsTxt(e){return repList(e).join("/")}
@@ -509,15 +509,18 @@ function slideHtml(e,root,vIdx){
       info="Ultimo: "+fmt(last.w)+" "+u+" · "+showDate(last.d);
       if(prev){var pm=-Infinity;e.h.slice(0,-1).forEach(function(x){if(x.w>pm)pm=x.w});var df=Math.round((last.w-prev.w)*100)/100;if(df>0)info+=' <span class="up">▲ +'+fmt(df)+'</span>';else if(df<0)info+=' <span class="down">▼ '+fmt(df)+'</span>';else info+=" ="}
     }
-    var hist=UI.hist[e.id]?'<div class="hist">'+lineChart(e.h.slice(-12))+(e.h.length?e.h.map(function(x,i){return {x:x,i:i}}).reverse().slice(0,15).map(function(o){var x=o.x;return '<div data-act="hi" data-i="'+o.i+'"><span>'+showDate(x.d)+(x.s?'<i class="meta" style="display:block;font-style:normal">'+setsTxt(x)+'</i>':'')+'</span><b>'+fmt(x.w)+' '+u+' ✎</b></div>'}).join("")+'<div class="meta">Tocca una riga per modificarla o eliminarla.</div>':'<div>Ancora nessun dato</div>')+'</div>':"";
+    var hist=UI.hist[e.id]?'<div class="hist">'+lineChart(e.h.slice(-12))+(e.h.length?e.h.map(function(x,i){return {x:x,i:i}}).reverse().slice(0,15).map(function(o){var x=o.x;return '<div data-act="hi" data-i="'+o.i+'"><span>'+showDate(x.d)+(x.s?'<i class="meta" style="display:block;font-style:normal">'+setsTxt(x)+'</i>':(x.m?'<i class="meta" style="display:block;font-style:normal">'+x.m+' min</i>':''))+'</span><b>'+fmt(x.w)+' '+u+' ✎</b></div>'}).join("")+'<div class="meta">Tocca una riga per modificarla o eliminarla.</div>':'<div>Ancora nessun dato</div>')+'</div>':"";
     var fatto=last&&last.d===today();
     var doneOther=!fatto?doneItemToday(root):null;
     var curW=hs&&sl>=0?wAt(e,sl):e.w;
     var curR=hs&&sl>=0?repAt(e,sl):e.reps;
-    var repCtrl=c?'':'<div class="ctrl-group"><button type="button" class="step" data-act="rminus" aria-label="Diminuisci ripetizioni">−</button><span class="rval" aria-label="Ripetizioni">'+esc(curR)+'</span><span class="kg">rip</span><button type="button" class="step" data-act="rplus" aria-label="Aumenta ripetizioni">+</button></div>';
+    var curMin=Math.max(1,parseInt(e.sets,10)||1);
+    var repCtrl=c
+      ?'<div class="ctrl-group"><button type="button" class="step" data-act="tminus" aria-label="Diminuisci minuti">−</button><span class="rval" aria-label="Minuti">'+esc(curMin)+'</span><span class="kg">min</span><button type="button" class="step" data-act="tplus" aria-label="Aumenta minuti">+</button></div>'
+      :'<div class="ctrl-group"><button type="button" class="step" data-act="rminus" aria-label="Diminuisci ripetizioni">−</button><span class="rval" aria-label="Ripetizioni">'+esc(curR)+'</span><span class="kg">rip</span><button type="button" class="step" data-act="rplus" aria-label="Aumenta ripetizioni">+</button></div>';
     return '<div class="vslide" data-eid="'+e.id+'"><div class="head">'
     +'<button class="ic" data-act="iconpick" style="--c:'+COL[k]+'" aria-label="Cambia foto">'+(photoUrl(e.img)?'<img src="'+photoUrl(e.img)+'" alt="">':'<svg viewBox="0 0 48 48" '+P+'>'+ICONS[k]+'</svg>')+'<b><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></b></button>'
-    +'<div class="hb"><div class="name">'+esc(e.name)+'</div>'+'<div class="chips">'+(c&&!hs?'<span class="chip"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg> '+e.sets+' min</span>':'')+(c?'':'<span class="chip">'+tgtTxt(e)+'</span>')+(e.rest?'<button class="chip rest" data-act="rest"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg> Pausa '+fmtT(e.rest)+'</button>':'')+'</div></div>'
+    +'<div class="hb"><div class="name">'+esc(e.name)+'</div>'+'<div class="chips">'+(c&&!hs?'<span class="chip"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg> '+curMin+' min</span>':'')+(c?'':'<span class="chip">'+tgtTxt(e)+'</span>')+(e.rest?'<button class="chip rest" data-act="rest"><svg class="li" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg> Pausa '+fmtT(e.rest)+'</button>':'')+'</div></div>'
     +'<button class="more" data-act="edit" aria-label="Modifica">✎</button>'
     +(UI.ro&&vIdx===-1?'<div style="display:grid;gap:4px;flex:none"><button class="more mv" data-act="mv" data-d="-1" aria-label="Sposta su" style="height:30px;width:30px;font-size:14px">▲</button><button class="more mv" data-act="mv" data-d="1" aria-label="Sposta giù" style="height:30px;width:30px;font-size:14px">▼</button></div>':'')+'</div>'
     +(doneOther?'<div class="meta" style="margin-top:8px;color:var(--ok);font-weight:700">✓ Oggi hai svolto la variante: '+esc(doneOther.name)+'</div>':'')
@@ -638,6 +641,7 @@ function slideTarget(b,card){
 
 function bump(e,dir){var o=topW(e);adjW(e,selOf(e),null,dir*stepOf(e));syncToday(e);save();refresh(e);liveUp(e,o)}
 function bumpReps(e,dir){adjReps(e,selOf(e),dir);syncToday(e);save();refresh(e)}
+function bumpTime(e,dir){e.sets=Math.max(1,(parseInt(e.sets,10)||1)+dir);syncToday(e);save();refresh(e)}
 var ACT={
   vgo:function(root,b,c){
     var idx=+b.dataset.vi,tr=c.querySelector(".vtrack");
@@ -655,6 +659,8 @@ var ACT={
   plus:function(e){bump(e,1)},
   rminus:function(e){bumpReps(e,-1)},
   rplus:function(e){bumpReps(e,1)},
+  tminus:function(e){bumpTime(e,-1)},
+  tplus:function(e){bumpTime(e,1)},
   log:function(e,b,c){
     var sl=b.closest(".vslide")||c;
     var v=parseFloat(String(sl.querySelector(".w").value).replace(",","."));if(isNaN(v))v=e.w;
@@ -662,7 +668,7 @@ var ACT={
     if(was&&le.s){entryModal(e,e.h.length-1);return}
     if(hasSer(e)){var en={d:t,w:topW(e),s:seriesOf(e)};if(was)e.h[e.h.length-1]=en;else e.h.push(en);save();refresh(e)}
     else if(was&&le.w===v){e.h.pop();save();refresh(e);if(T&&T.name===e.name)stopTimer()}
-    else{setW(e,v);if(was)le.w=v;else e.h.push({d:t,w:v});save();refresh(e)}
+    else{setW(e,v);var ent={d:t,w:v};if(isC(e))ent.m=Math.max(1,parseInt(e.sets,10)||1);if(was)e.h[e.h.length-1]=ent;else e.h.push(ent);save();refresh(e)}
   },
   sets:function(e){var li=e.h.length-1;entryModal(e,li>=0&&e.h[li].d===today()?li:-1)},
   rest:function(e){startTimer(e)},
@@ -808,6 +814,7 @@ function entryModal(e,idx){
     if(e.h.some(function(x,i){return x.d===d&&i!==idx})){msg.textContent="C’è già una registrazione in quella data: aprila dallo storico e modificala.";return}
     var ent={d:d,w:Math.max(...out.map(function(r){return r.w}))};
     if(!c&&(out.length>1||out[0].r))ent.s=out;
+    if(c)ent.m=Math.max(1,parseInt(e.sets,10)||1);
     if(old)e.h[idx]=ent;else e.h.push(ent);
     e.h.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0});
     if(e.h[e.h.length-1]===ent&&!hasSer(e))setW(e,ent.w);
