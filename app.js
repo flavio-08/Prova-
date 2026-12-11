@@ -564,23 +564,58 @@ document.getElementById("file").addEventListener("change",(ev)=>{
 
 /* Timer di recupero */
 let T=null;
-let AC=null;
-function unlockAudio(){try{
-  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
-  if(navigator.audioSession)navigator.audioSession.type="transient";
-  if(!AC)AC=new C();if(AC.state!=="running")AC.resume();
-}catch(e){}}
-function beep(){
+let AC=null,AU=null,permHint=false;
+/* Suono di riserva: 3 bip generati in un file WAV, usato se Web Audio è bloccato da iOS */
+function makeWav(){
+  const sr=22050,n=Math.round(sr*.9),buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+  const w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const t=i/sr,k=t%.3,a=k<.22?Math.exp(-k*14):0;v.setInt16(44+i*2,Math.sin(2*Math.PI*880*t)*a*.6*32767,true)}
+  return URL.createObjectURL(new Blob([buf],{type:"audio/wav"}));
+}
+/* Va chiamata da un tocco dell'utente: "sblocca" l'audio e lo tiene pronto per il bip */
+function unlockAudio(){
+  try{if(navigator.audioSession)navigator.audioSession.type="transient"}catch(e){}
+  try{
+    const C=window.AudioContext||window.webkitAudioContext;
+    if(C){
+      if(!AC||AC.state==="closed")AC=new C();
+      if(AC.state!=="running"){const r=AC.resume();if(r&&r.catch)r.catch(()=>{})}
+      const o=AC.createOscillator(),g=AC.createGain();g.gain.value=0;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.01);
+    }
+  }catch(e){}
+  try{
+    if(!AU){AU=new Audio(makeWav());AU.preload="auto"}
+    if(AU.paused){AU.muted=true;const p=AU.play();if(p&&p.then)p.then(()=>{AU.pause();AU.currentTime=0;AU.muted=false}).catch(()=>{AU.muted=false})}
+  }catch(e){}
+}
+/* Durante una pausa, ogni tocco nell'app rimette in pronto l'audio (iOS lo sospende se arriva musica o si cambia app) */
+["pointerdown","touchend","click"].forEach((n)=>{document.addEventListener(n,()=>{if(T&&!T.done)unlockAudio();else if(AC&&AC.state!=="running"){const r=AC.resume();if(r&&r.catch)r.catch(()=>{})}},{passive:true})});
+async function beep(){
   try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(e){}
-  try{if(!AC||!opt("suono"))return;AC.resume();[0,.3,.6].forEach((t)=>{
-    const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+t;
-    o.frequency.value=880;g.gain.setValueAtTime(.5,s);g.gain.exponentialRampToValueAtTime(.001,s+.22);
-    o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+.23);
-  })}catch(e){}
+  if(!opt("suono"))return;
+  try{
+    if(AC&&AC.state!=="running")await Promise.race([AC.resume(),new Promise((r)=>setTimeout(r,400))]);
+    if(AC&&AC.state==="running"){
+      [0,.3,.6].forEach((t)=>{
+        const o=AC.createOscillator(),g=AC.createGain(),s=AC.currentTime+t;
+        o.frequency.value=880;g.gain.setValueAtTime(.5,s);g.gain.exponentialRampToValueAtTime(.001,s+.22);
+        o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+.23);
+      });
+      return;
+    }
+  }catch(e){}
+  try{if(AU){AU.muted=false;AU.currentTime=0;await AU.play()}}catch(e){}
 }
 function notifica(name){
-  try{if(window.Notification&&Notification.permission==="granted"&&navigator.serviceWorker)
-    navigator.serviceWorker.ready.then((r)=>r.showNotification("Pausa finita",{body:`Via con la prossima serie: ${name}`,icon:"./icon-512.png",tag:"pausa"})).catch(()=>{})
+  try{
+    if(!(window.Notification&&Notification.permission==="granted"&&navigator.serviceWorker))return;
+    navigator.serviceWorker.ready.then(async(r)=>{
+      /* tag diverso ogni volta: con lo stesso tag il sistema sostituisce la vecchia notifica in silenzio */
+      try{(await r.getNotifications()).forEach((n)=>n.close())}catch(e){}
+      await r.showNotification("Pausa finita",{body:`Via con la prossima serie: ${name}`,icon:"./icon-512.png",tag:"pausa-"+Date.now()});
+    }).catch(()=>{});
   }catch(e){}
 }
 let WL=null;
@@ -592,8 +627,14 @@ function begin(end,total,name,fromUser){
   document.body.classList.add("timing");
   document.getElementById("tnm").textContent=`Pausa · ${name}`;
   if(fromUser){
-    try{if(window.Notification&&Notification.permission==="default")Notification.requestPermission()}catch(e){}
-    lockOn();unlockAudio();
+    unlockAudio();
+    try{
+      if(window.Notification){
+        if(Notification.permission==="default")Notification.requestPermission();
+        else if(Notification.permission==="denied"&&!permHint){permHint=true;toast("Notifiche disattivate: riattivale da Impostazioni › Notifiche › La mia scheda")}
+      }
+    }catch(e){}
+    lockOn();
   }
   tick();T.iv=setInterval(tick,250);
 }
